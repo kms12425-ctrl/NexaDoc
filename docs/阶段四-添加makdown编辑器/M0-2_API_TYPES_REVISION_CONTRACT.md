@@ -123,13 +123,13 @@ export interface DocumentMeta {
 4. 原子更新：`findOneAndUpdate` 一次写入 `$set { markdown, searchText, outgoingLinks, markdownIndexedAt, updatedAt, crdtState: 空, crdtStateSize: 0 }` + `$inc { revision: 1, markdownEpoch: 1 }`，`returnDocument: 'after'`。
 5. 成功返回 `{ revision: 新值, updatedAt }`。
 6. 未命中 → 读当前文档后返回 `409 { error:'Conflict', markdown, revision, updatedAt }`。
-7. `MARKDOWN_COLLAB_ENABLED === 'true'`（P2）→ 直接返回 `409 { error:'Collaboration enabled' }`，交由 Yjs 接管。
+7. `MARKDOWN_COLLAB_ENABLED` 未设置或为 `true`（默认开启的 P2）→ 直接返回 `409 { error:'Collaboration enabled' }`，交由 Yjs 接管。
 
 > `searchText` / `outgoingLinks` 由 `server/src/markdown/analyze.ts` 在保存时生成，`targetDocId` 经 `resolveLinkTargets.ts` 解析。
 
 ## 5. 权限、协作与回滚边界
 
-- 分享开关默认 false：Markdown 仅 owner 可见，Share/access 禁用；非 owner 返回 404。
+- 分享与实时协作开关均默认 true，无需设置环境变量。显式 `MARKDOWN_SHARING_ENABLED=false` 时 Markdown 仅 owner 可见，Share/access 禁用，非 owner 返回 404；显式 `MARKDOWN_COLLAB_ENABLED=false` 时使用 REST 保存。
 - `MARKDOWN_SHARING_ENABLED=true`：仅 owner 或 document_access 明确邀请的 reader/commenter/editor 可见；owner 管理分享和删除；editor 可写；reader/commenter 只读。Markdown 不使用富文本默认链接角色，也不接受 administrator/owner 邀请。
 - 列表、搜索、标签、补全、双链及反链使用同一可见范围；不可见出链目标 ID 返回 null。Comments/snapshots/preview 仍禁用。
 - GET metadata 返回 `collaborationEnabled`。开启协作后，GET markdown 返回原 payload 以及 `collaborationEnabled: true`、`collaborationEpoch` 和 base64 `crdtState`。同一文档并发首次访问必须共享同一个原子播种结果。

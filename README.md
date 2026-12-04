@@ -237,6 +237,10 @@ VITE_YJS_URL=wss://your-domain.com/yjs
 | `JWT_SECRET` | `dev-secret-change-in-production` | JWT 签名密钥（生产必须替换） |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | 前端 CORS 白名单地址 |
 | `CLIENT_DIST` | 不设置 | 前端静态资源目录（生产同源部署时设为 `/app/public`） |
+| `MARKDOWN_SHARING_ENABLED` | `true` | Markdown 邀请式分享。设为 `false` 时仅所有者可访问。 |
+| `MARKDOWN_COLLAB_ENABLED` | `true` | Markdown 实时协作。设为 `false` 时使用 REST 自动保存。 |
+
+本地启动和 Docker Compose 均默认启用 Markdown 分享与实时协作。若旧环境曾设置这两个开关为 `false`，清除对应覆盖后重新启动应用。
 
 ---
 

@@ -19,7 +19,7 @@
 
 ## Markdown 分享与实时协作
 
-`MARKDOWN_SHARING_ENABLED=true` 开启邀请式分享；`MARKDOWN_COLLAB_ENABLED=true` 开启 Markdown Yjs 房间、远程光标和离线合并。两个开关默认 false；在启动进程的环境中设置，或通过 Compose 的 `.env` 传递，变更后重启应用。
+`MARKDOWN_SHARING_ENABLED=true` 开启邀请式分享；`MARKDOWN_COLLAB_ENABLED=true` 开启 Markdown Yjs 房间、远程光标和离线合并。两个开关默认 true，本地执行 `npm run dev` 或生产执行 `npm start` 即可启用，无需手动设置这两个环境变量。显式设置 `false` 可关闭对应功能；Compose 的默认值也为 true，变更后重启应用。
 
 Markdown 的 GET metadata 返回 `collaborationEnabled`；协作 GET markdown 返回 CRDT bootstrap 与缓存版本。协作开启时 PUT markdown 返回 409，正文由 Y.Text 持久化并镜像为 markdown/searchText/outgoingLinks。首次播种使用原子比较更新，不修改标题、标签和所有者。
 

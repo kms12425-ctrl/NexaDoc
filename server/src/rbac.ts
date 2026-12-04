@@ -75,8 +75,8 @@ export interface ResolvedAccess
   abilities: ReturnType<typeof getAbilities>
 }
 
-export const markdownCollabEnabled = () => process.env.MARKDOWN_COLLAB_ENABLED === 'true'
-export const markdownSharingEnabled = () => process.env.MARKDOWN_SHARING_ENABLED === 'true'
+export const markdownCollabEnabled = () => (process.env.MARKDOWN_COLLAB_ENABLED ?? 'true') === 'true'
+export const markdownSharingEnabled = () => (process.env.MARKDOWN_SHARING_ENABLED ?? 'true') === 'true'
 export const MARKDOWN_SHARE_ROLES: Role[] = [Role.READER, Role.COMMENTER, Role.EDITOR]
 
 /** Markdown sharing is invitation-only; comments/history remain unavailable. */

@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..')
 const runtimeFile = path.join(root, 'test-results', 'markdown-live-runtime.json')
 let mongo, child, control, uri
 let stopping = false, restarting = false
-let flags = { sharing: process.env.MARKDOWN_SHARING_ENABLED === 'true', collab: process.env.MARKDOWN_COLLAB_ENABLED === 'true' }
+let flags = { sharing: process.env.MARKDOWN_SHARING_ENABLED, collab: process.env.MARKDOWN_COLLAB_ENABLED }
 const controlToken = crypto.randomBytes(24).toString('hex')
 async function stopChild() {
   if (!child || child.exitCode !== null) return
@@ -25,7 +25,7 @@ function startChild() {
     env: { ...process.env, NODE_ENV: 'test', MONGO_URI: uri, DB_NAME: 'e2e_markdown_isolated',
       PORT: '3018', JWT_SECRET: 'isolated-markdown-e2e-only', CLIENT_ORIGIN: 'http://127.0.0.1:3018',
       CLIENT_DIST: path.resolve(root, '../client/playwright-report/a123/dist'),
-      MARKDOWN_SHARING_ENABLED: String(flags.sharing), MARKDOWN_COLLAB_ENABLED: String(flags.collab),
+      MARKDOWN_SHARING_ENABLED: flags.sharing, MARKDOWN_COLLAB_ENABLED: flags.collab,
     },
   })
   child = current
@@ -62,8 +62,17 @@ async function main() {
       try {
         let body = ''; for await (const chunk of req) body += chunk
         const next = JSON.parse(body)
-        if (typeof next.sharing !== 'boolean' || typeof next.collab !== 'boolean') throw new Error('Invalid flags')
-        await stopChild(); flags = next; startChild(); await waitHealthy()
+        if (![next.sharing, next.collab].every((flag) => flag === null || typeof flag === 'boolean')) {
+          throw new Error('Invalid flags')
+        }
+        await stopChild()
+        // A null override leaves the environment variable unset in the child process.
+        flags = {
+          sharing: next.sharing === null ? undefined : String(next.sharing),
+          collab: next.collab === null ? undefined : String(next.collab),
+        }
+        startChild()
+        await waitHealthy()
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ status: 'ok' }))
       } catch (error) { res.writeHead(500).end(String(error)) }
       finally { restarting = false }

@@ -38,8 +38,8 @@
 
 ## 7. 搜索
 
-- 主页搜索框支持中文/英文，覆盖标题、正文与标签，180ms 防抖后返回结果；命中词高亮并显示摘要。
-- 只搜索你自己的 Markdown 文档；按 `Escape` 清空。
+- 主页搜索框支持中文/英文，覆盖标题、正文与标签，300ms 防抖后发起搜索；命中词高亮并显示摘要。
+- 搜索你自己的文档和当前有权访问的共享文档。按 `Escape` 清空。
 
 ## 8. 双链与反链
 
@@ -57,7 +57,7 @@
 
 ## 10. 分享与权限
 
-分享默认关闭，此时 Markdown 文档仅所有者可见。开启 `MARKDOWN_SHARING_ENABLED=true` 并重启后，所有者可通过 Share 邀请已注册账号，选择 Reader / Commenter / Editor，撤销或调整角色。
+分享默认开启，所有者可通过 Share 邀请已注册账号，选择 Reader / Commenter / Editor，撤销或调整角色。显式设置 `MARKDOWN_SHARING_ENABLED=false` 并重启后，Markdown 文档仅所有者可见。
 
 - Reader / Commenter 可查看、导出，不能修改正文、标题、标签，也不能分享或删除；Comments / History 暂不提供。
 - Editor 可编辑正文和元数据，不能分享或删除。所有者能管理分享、删除。
@@ -67,7 +67,7 @@
 
 ## 11. 多人实时编辑与离线恢复
 
-服务端同时开启 `MARKDOWN_SHARING_ENABLED=true` 和 `MARKDOWN_COLLAB_ENABLED=true`，重启后使用两个独立浏览器会话登录不同账号。不要用同一会话的多个标签页模拟不同账号。
+服务端默认开启分享和实时协作，直接启动即可使用；使用两个独立浏览器会话登录不同账号。不要用同一会话的多个标签页模拟不同账号。
 
 1. 所有者分享给 Editor，双方打开同一篇 Markdown 文档。
 2. 顶栏显示 Connected、在线协作者；对方的光标/选区会以不同颜色显示。源码和预览自动同步，无需刷新。
@@ -79,16 +79,16 @@
 
 ## 12. 启用、迁移与回滚
 
-本地开发，在启动后端的同一个 PowerShell 终端设置变量；项目不会自动把根 `.env` 注入 `npm run dev`：
+在项目根目录用 PowerShell 执行以下命令。分享和实时协作默认开启。
 
 ```powershell
-Set-Location V:\sortpiece\Software-Engineering-Project\server
-$env:MARKDOWN_SHARING_ENABLED = 'true'
-$env:MARKDOWN_COLLAB_ENABLED = 'true'
+Set-Location server
 npm.cmd run dev
 ```
 
-前端在另一个终端执行 `npm.cmd run dev`。Docker 部署在根 `.env` 设置同名变量，执行 `docker compose up -d --build`；分离部署使用 `docker compose -f compose.split.yml up -d --build`。升级前备份数据库并确认当前 MONGO_URI / DB_NAME；本轮不需要批量迁移脚本。
+如果当前终端以前设置过关闭开关，请新开终端，或先执行 `Remove-Item Env:MARKDOWN_SHARING_ENABLED, Env:MARKDOWN_COLLAB_ENABLED -ErrorAction SilentlyContinue` 清除旧覆盖。显式 `false` 仍会关闭对应功能；`MARKDOWN_COLLAB_ENABLED=false` 会回到 REST 保存。项目不会自动把根 `.env` 注入 `npm run dev`。
+
+前端在另一个终端执行 `npm.cmd run dev`。Docker 部署也默认开启两个开关。如旧 `.env` 中曾将开关设为 `false`，删去对应配置后再执行 `docker compose up -d --build`；分离部署使用 `docker compose -f compose.split.yml up -d --build`。升级前备份数据库并确认当前 MONGO_URI / DB_NAME；本轮不需要批量迁移脚本。
 
 旧 Markdown 文档首次打开时自动播种 CRDT。并发打开使用同一份种子；空文档也会记录已播种状态。标题、标签、所有者保留。协作开启后，Y.Text 是正文权威，REST PUT 返回 409；镜像继续支持搜索、标签与双链。
 

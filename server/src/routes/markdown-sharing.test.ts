@@ -34,6 +34,21 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('40 Markdown invitation-only permissions', () => {
+  it('enables invitations and collaborative loading without feature flags', async () => {
+    vi.stubEnv('MARKDOWN_SHARING_ENABLED', undefined)
+    vi.stubEnv('MARKDOWN_COLLAB_ENABLED', undefined)
+
+    expect((await invite('editor')).status).toBe(200)
+    const body = await request(app).get(url('/markdown')).set(auth(guest.token))
+    expect(body.status).toBe(200)
+    expect(body.body).toMatchObject({ collaborationEnabled: true, markdown: '# secret body' })
+    expect(body.body.crdtState).toBeTruthy()
+    expect((await request(app).get(url('/markdown')).set(auth(outsider.token))).status).toBe(404)
+    const save = await request(app).put(url('/markdown')).set(auth(guest.token)).send({ markdown: '# REST write', baseRevision: 0 })
+    expect(save.status).toBe(409)
+    expect(save.body.error).toBe('Collaboration enabled')
+  })
+
   it.each(['reader', 'commenter', 'editor'])('enforces %s abilities at REST and indexes', async (role) => {
     expect((await invite(role)).status).toBe(200)
     const metadata = await request(app).get(url('/metadata')).set(auth(guest.token))

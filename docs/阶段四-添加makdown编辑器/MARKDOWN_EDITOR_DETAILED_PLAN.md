@@ -2,7 +2,7 @@
 
 > **版本**：v1.4（2026-11-02，分享与协作版）
 > **状态**：按串行队列推进；任务状态见第 12 节，正式评审以记录为准
-> **当前进度**：P0 任务 01–39 已由用户验收。P2 分享与协作通过两个开关分别启用；默认关闭。下文 P0 owner-only 说明描述关闭分享/协作时的基线。任务状态统一见第 12 节。
+> **当前进度**：P0 任务 01–39 已由用户验收。P2 分享与协作默认开启；两个开关支持显式关闭以回滚。下文 P0 owner-only 说明描述关闭分享/协作时的基线。任务状态统一见第 12 节。
 > **目标读者**：项目实施、评审与验收参与者
 > **排期假设**：按第 12 节单一队列依次推进；已完成项保留记录、未完成项继续实施。原多人并行日历不再适用，P0/P2 范围不变。
 >
@@ -24,7 +24,7 @@
 6. **分享与多人实时编辑放 P2，但已经预留升级路径**：
    - 客户端用 `MarkdownSession` 接口隔离“本地单用户”和“Yjs 协作”两种实现；
    - 服务端保留 `crdtState` 字段和 `persistence.ts` 扩展点；
-   - P2 完成分享权限、协作和迁移任务并验收后，再通过 `MARKDOWN_SHARING_ENABLED` / `MARKDOWN_COLLAB_ENABLED` 两个开关逐步启用。
+   - P2 分享权限、协作和迁移任务已完成，`MARKDOWN_SHARING_ENABLED` / `MARKDOWN_COLLAB_ENABLED` 均默认开启；普通后端启动即可协作，显式 `false` 可回滚。
 7. **P0 范围**：实时分栏预览、Markdown 主页、标签、全文检索、双链/反链、四种导出、单用户自动保存。
 8. **P2 范围**：ShareModal/RBAC 分享、共享列表、多人实时编辑、远程光标、只读协作、离线重连。
 9. **串行推进**：执行序号 01–48 覆盖原有全部任务，保留 A/B/C 历史编号，任务状态仅使用“已完成”和“未完成”；不再按三人并行分工排期。
@@ -198,7 +198,7 @@
 ### 4.9 P0 的分享 / 协作边界
 
 - P0 的 Markdown 编辑器 **不显示 Share、Comments、History 按钮**。
-- Markdown 文档默认 **owner-only**：`MARKDOWN_SHARING_ENABLED=false` 时，非 owner 访问 `/markdown/:id` 或 API 返回 404/403。
+- 关闭分享后 Markdown 文档为 **owner-only**：`MARKDOWN_SHARING_ENABLED=false` 时，非 owner 访问 `/markdown/:id` 或 API 返回 404/403。
 - 同一账号开两个标签页仍可能同时编辑；用 `revision` 冲突检测提示“文档已在其他窗口更新”，避免静默覆盖。
 - P2 打开开关后：
   - 显示 Share 按钮，复用 `ShareModal`；
@@ -469,7 +469,7 @@ export interface SearchResult {
 
 **路由顺序警告**：`/api/documents/suggest`、`/api/documents/search`（如放同一 router）必须定义在 `/:docId/...` 之前，否则会被当成 `docId`。推荐把 `markdown/search/tags/links` 拆成独立 router，减少顺序风险。
 
-**P0 权限芯片**：当 `MARKDOWN_SHARING_ENABLED=false` 时，所有 Markdown 文档的 `canView/canEdit/canDelete/canShare` 只对 owner 为 true；非 owner 统一 404（避免枚举）。
+**P0 权限芯片**：当 `MARKDOWN_SHARING_ENABLED=false` 时，owner 可查看、编辑和删除 Markdown 文档，分享关闭。非 owner 统一 404（避免枚举）。
 
 ### 7.2 创建文档
 
@@ -750,7 +750,7 @@ GET /api/documents/suggest?q=Yjs&limit=8
   - `/yjs/:docId` 接受 Markdown 房间；
   - `PUT /markdown` 只允许在关闭协作时使用；
   - 服务端 `persistence.ts` 负责把 Y.Text 镜像到 `markdown` 字段。
-- 这些开关默认关闭，P0 不受影响。
+- 当前版本默认开启这两个开关。显式设为 `false` 可分别关闭分享和实时协作。
 
 ---
 
@@ -948,7 +948,7 @@ P0 **不修改** `persistence.ts`；保存逻辑放在 `server/src/routes/markdo
 // PUT /api/documents/:docId/markdown
 const access = await resolveAccess(docId, req.user!.id)
 if (!access || access.doc.editorType !== 'markdown') return res.status(404).json({ error: 'Document not found' })
-if (process.env.MARKDOWN_SHARING_ENABLED !== 'true' && access.role !== Role.OWNER) {
+if (!markdownSharingEnabled() && access.role !== Role.OWNER) {
   return res.status(404).json({ error: 'Document not found' })
 }
 if (!access.abilities.canEdit) return res.status(403).json({ error: 'Insufficient permissions' })

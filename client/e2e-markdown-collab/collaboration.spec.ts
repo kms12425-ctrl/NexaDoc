@@ -17,7 +17,7 @@ async function content(request: APIRequestContext, account = owner) {
   const response = await request.get(endpoint('/markdown'), { headers: headers(account) })
   expect(response.status()).toBe(200); return response.json()
 }
-async function restart(request: APIRequestContext, sharing = true, collab = true) {
+async function restart(request: APIRequestContext, sharing: boolean | null = null, collab: boolean | null = null) {
   expect((await request.post('http://127.0.0.1:3019/restart', { headers: { 'x-test-control': runtime.controlToken }, data: { sharing, collab } })).status()).toBe(200)
 }
 async function share(request: APIRequestContext, account: Account, role: string) {
